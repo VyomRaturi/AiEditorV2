@@ -1,7 +1,11 @@
 import { useRef, useEffect } from "react";
+import FloatingToolbar from "./FloatingToolbar";
+import useSelection from "../hooks/useSelection";
 
 export default function Editor({ content, onChange }) {
   const editorRef = useRef(null);
+  const { selectedText, position, showToolbar, hideToolbar } =
+    useSelection(editorRef);
 
   // Keep editor content in sync with prop
   useEffect(() => {
@@ -12,6 +16,18 @@ export default function Editor({ content, onChange }) {
 
   const handleInput = (e) => {
     onChange(e.currentTarget.innerText);
+  };
+
+  const handleAction = (actionId, text) => {
+    const t = text || selectedText || "";
+    if (!t) return;
+    // Day 3 demo: do not modify content; just notify and close
+    alert(
+      `Day 4 will send "${actionId}" to AI for:\n\n${t.substring(0, 80)}${
+        t.length > 80 ? "…" : ""
+      }`
+    );
+    hideToolbar();
   };
 
   return (
@@ -25,6 +41,14 @@ export default function Editor({ content, onChange }) {
         role="textbox"
         aria-label="Text editor"
       />
+      {showToolbar && (
+        <FloatingToolbar
+          position={position}
+          selectedText={selectedText}
+          onAction={handleAction}
+          onClose={hideToolbar}
+        />
+      )}
     </div>
   );
 }

@@ -1,8 +1,12 @@
-export default function ChatMessage({ message }) {
+export default function ChatMessage({ message, isLoading = false }) {
   const isUser = message.role === "user";
 
   return (
-    <div className={`flex gap-3 ${isUser ? "flex-row-reverse" : ""}`}>
+    <div
+      className={`flex gap-3 ${
+        isUser ? "flex-row-reverse" : ""
+      } animate-fade-in`}
+    >
       <div
         className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
           isUser
@@ -19,7 +23,21 @@ export default function ChatMessage({ message }) {
             : "bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-bl-none"
         }`}
       >
-        <p className="text-sm">{message.content}</p>
+        {isLoading ? (
+          <div className="flex gap-1 py-1">
+            <span className="w-2 h-2 bg-gray-400 dark:bg-gray-500 rounded-full animate-typing" />
+            <span
+              className="w-2 h-2 bg-gray-400 dark:bg-gray-500 rounded-full animate-typing"
+              style={{ animationDelay: "0.2s" }}
+            />
+            <span
+              className="w-2 h-2 bg-gray-400 dark:bg-gray-500 rounded-full animate-typing"
+              style={{ animationDelay: "0.4s" }}
+            />
+          </div>
+        ) : (
+          <p className="text-sm">{message.content}</p>
+        )}
       </div>
     </div>
   );

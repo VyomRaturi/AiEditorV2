@@ -1,7 +1,7 @@
+import useDarkMode from "../hooks/useDarkMode";
+
 export default function Header() {
-  const toggleDarkMode = () => {
-    document.documentElement.classList.toggle("dark");
-  };
+  const { isDarkMode, toggleDarkMode } = useDarkMode();
 
   return (
     <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm">
@@ -15,7 +15,7 @@ export default function Header() {
             className="p-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
             aria-label="Toggle dark mode"
           >
-            🌙
+            {isDarkMode ? "☀️" : "🌙"}
           </button>
         </div>
       </div>

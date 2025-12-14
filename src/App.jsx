@@ -6,9 +6,36 @@ import "./index.css";
 
 function App() {
   const [editorContent, setEditorContent] = useState("Start typing here...");
+  const [messages, setMessages] = useState([
+    {
+      id: "welcome",
+      role: "assistant",
+      content:
+        "Hi! I'm your AI assistant. Select text in the editor for quick actions or chat with me below.",
+    },
+  ]);
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleEditorChange = (newContent) => {
     setEditorContent(newContent);
+  };
+
+  const handleSendMessage = (text) => {
+    const userMessage = { id: Date.now(), role: "user", content: text };
+    setMessages((prev) => [...prev, userMessage]);
+    setIsLoading(true);
+
+    // Simulate AI response
+    setTimeout(() => {
+      const aiMessage = {
+        id: Date.now() + 1,
+        role: "assistant",
+        content:
+          "This is a placeholder response. Real AI integration comes later!",
+      };
+      setMessages((prev) => [...prev, aiMessage]);
+      setIsLoading(false);
+    }, 800);
   };
 
   return (
@@ -22,7 +49,11 @@ function App() {
 
         {/* Chat Section - 30% */}
         <div className="flex-3 flex flex-col overflow-hidden border-l border-gray-200 dark:border-gray-700">
-          <ChatSidebar />
+          <ChatSidebar
+            messages={messages}
+            isLoading={isLoading}
+            onSendMessage={handleSendMessage}
+          />
         </div>
       </div>
     </div>

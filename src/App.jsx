@@ -2,6 +2,7 @@ import { useState } from "react";
 import Editor from "./components/Editor";
 import ChatSidebar from "./components/ChatSidebar";
 import Header from "./components/Header";
+import { generateChatResponse } from "./lib/gemini";
 import "./index.css";
 
 function App() {
@@ -20,22 +21,33 @@ function App() {
     setEditorContent(newContent);
   };
 
-  const handleSendMessage = (text) => {
+  const handleSendMessage = async (text) => {
     const userMessage = { id: Date.now(), role: "user", content: text };
     setMessages((prev) => [...prev, userMessage]);
     setIsLoading(true);
 
-    // Simulate AI response
-    setTimeout(() => {
+    try {
+      // Get all messages including the new user message
+      const messagesForAPI = [...messages, userMessage];
+      const response = await generateChatResponse(messagesForAPI);
+
       const aiMessage = {
         id: Date.now() + 1,
         role: "assistant",
-        content:
-          "This is a placeholder response. Real AI integration comes later!",
+        content: response,
       };
       setMessages((prev) => [...prev, aiMessage]);
+    } catch (error) {
+      console.error("Chat error:", error);
+      const errorMessage = {
+        id: Date.now() + 1,
+        role: "assistant",
+        content: `Error: ${error.message}. Make sure you've added VITE_GEMINI_API_KEY to .env.local`,
+      };
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
       setIsLoading(false);
-    }, 800);
+    }
   };
 
   return (

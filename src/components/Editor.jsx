@@ -1,11 +1,13 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import FloatingToolbar from "./FloatingToolbar";
 import useSelection from "../hooks/useSelection";
+import { generateActionSuggestion } from "../lib/gemini";
 
 export default function Editor({ content, onChange }) {
   const editorRef = useRef(null);
   const { selectedText, position, showToolbar, hideToolbar } =
     useSelection(editorRef);
+  const [isActionLoading, setIsActionLoading] = useState(false);
 
   // Keep editor content in sync with prop
   useEffect(() => {
@@ -18,16 +20,22 @@ export default function Editor({ content, onChange }) {
     onChange(e.currentTarget.innerText);
   };
 
-  const handleAction = (actionId, text) => {
+  const handleAction = async (actionId, text) => {
     const t = text || selectedText || "";
-    if (!t) return;
-    // Day 3 demo: do not modify content; just notify and close
-    alert(
-      `Day 4 will send "${actionId}" to AI for:\n\n${t.substring(0, 80)}${
-        t.length > 80 ? "…" : ""
-      }`
-    );
-    hideToolbar();
+    if (!t || isActionLoading) return;
+
+    setIsActionLoading(true);
+    try {
+      const suggestion = await generateActionSuggestion(actionId, t);
+      alert(
+        `AI ${actionId} suggestion:\n\n${suggestion}\n\nDay 5: Preview modal will show here for confirm/replace.`
+      );
+    } catch (error) {
+      alert(`Error: ${error.message}`);
+    } finally {
+      setIsActionLoading(false);
+      hideToolbar();
+    }
   };
 
   return (
@@ -47,6 +55,7 @@ export default function Editor({ content, onChange }) {
           selectedText={selectedText}
           onAction={handleAction}
           onClose={hideToolbar}
+          isLoading={isActionLoading}
         />
       )}
     </div>

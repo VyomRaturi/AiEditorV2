@@ -5,6 +5,7 @@ export default function FloatingToolbar({
   selectedText,
   onAction,
   onClose,
+  isLoading = false,
 }) {
   const actions = [
     { id: "shorten", label: "Shorten", icon: "✂️" },
@@ -14,6 +15,7 @@ export default function FloatingToolbar({
   ];
 
   const handleAction = (actionId) => {
+    if (isLoading) return;
     onAction(actionId, selectedText);
   };
 
@@ -30,6 +32,7 @@ export default function FloatingToolbar({
               key={action.id}
               icon={action.icon}
               label={action.label}
+              disabled={isLoading}
               onClick={() => handleAction(action.id)}
             />
           ))}

@@ -1,13 +1,21 @@
 import { useRef, useEffect, useState } from "react";
 import FloatingToolbar from "./FloatingToolbar";
+import PreviewModal from "./PreviewModal";
 import useSelection from "../hooks/useSelection";
 import { generateActionSuggestion } from "../lib/gemini";
 
 export default function Editor({ content, onChange }) {
   const editorRef = useRef(null);
-  const { selectedText, position, showToolbar, hideToolbar } =
+  const { selectedText, selectionRange, position, showToolbar, hideToolbar } =
     useSelection(editorRef);
   const [isActionLoading, setIsActionLoading] = useState(false);
+  const [preview, setPreview] = useState({
+    open: false,
+    actionId: null,
+    originalText: "",
+    suggestion: "",
+    range: null,
+  });
 
   // Keep editor content in sync with prop
   useEffect(() => {
@@ -20,22 +28,93 @@ export default function Editor({ content, onChange }) {
     onChange(e.currentTarget.innerText);
   };
 
+  const handlePaste = (e) => {
+    e.preventDefault();
+    const text = e.clipboardData.getData("text/plain");
+    const selection = window.getSelection();
+    if (!selection?.rangeCount) return;
+
+    const range = selection.getRangeAt(0);
+    range.deleteContents();
+    const textNode = document.createTextNode(text);
+    range.insertNode(textNode);
+
+    // Move caret after inserted text
+    range.setStartAfter(textNode);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+
+    // Sync editor content up to parent
+    onChange(editorRef.current.innerText);
+  };
+
   const handleAction = async (actionId, text) => {
     const t = text || selectedText || "";
     if (!t || isActionLoading) return;
+    if (!selectionRange) {
+      alert("No selection found. Please select text again.");
+      return;
+    }
 
     setIsActionLoading(true);
     try {
       const suggestion = await generateActionSuggestion(actionId, t);
-      alert(
-        `AI ${actionId} suggestion:\n\n${suggestion}\n\nDay 5: Preview modal will show here for confirm/replace.`
-      );
+      setPreview({
+        open: true,
+        actionId,
+        originalText: t,
+        suggestion,
+        range: selectionRange.cloneRange(),
+      });
     } catch (error) {
       alert(`Error: ${error.message}`);
     } finally {
       setIsActionLoading(false);
       hideToolbar();
     }
+  };
+
+  const handleConfirmReplace = () => {
+    if (!preview.range || !editorRef.current) {
+      setPreview((p) => ({ ...p, open: false }));
+      return;
+    }
+
+    // Replace the selected content with the AI suggestion
+    const range = preview.range;
+    range.deleteContents();
+    const textNode = document.createTextNode(preview.suggestion);
+    range.insertNode(textNode);
+
+    // Move caret after inserted text
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    const afterRange = document.createRange();
+    afterRange.setStartAfter(textNode);
+    afterRange.collapse(true);
+    selection.addRange(afterRange);
+
+    // Sync editor content up to parent
+    onChange(editorRef.current.innerText);
+
+    setPreview({
+      open: false,
+      actionId: null,
+      originalText: "",
+      suggestion: "",
+      range: null,
+    });
+  };
+
+  const handleCancelPreview = () => {
+    setPreview({
+      open: false,
+      actionId: null,
+      originalText: "",
+      suggestion: "",
+      range: null,
+    });
   };
 
   return (
@@ -45,6 +124,7 @@ export default function Editor({ content, onChange }) {
         contentEditable
         suppressContentEditableWarning
         onInput={handleInput}
+        onPaste={handlePaste}
         className="flex-1 p-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500 resize-none overflow-y-auto"
         role="textbox"
         aria-label="Text editor"
@@ -56,6 +136,15 @@ export default function Editor({ content, onChange }) {
           onAction={handleAction}
           onClose={hideToolbar}
           isLoading={isActionLoading}
+        />
+      )}
+      {preview.open && (
+        <PreviewModal
+          actionId={preview.actionId}
+          originalText={preview.originalText}
+          suggestion={preview.suggestion}
+          onConfirm={handleConfirmReplace}
+          onCancel={handleCancelPreview}
         />
       )}
     </div>

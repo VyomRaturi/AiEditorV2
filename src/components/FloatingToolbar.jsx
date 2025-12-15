@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import ToolbarButton from "./ToolbarButton";
 
 export default function FloatingToolbar({
@@ -18,6 +19,18 @@ export default function FloatingToolbar({
     if (isLoading) return;
     onAction(actionId, selectedText);
   };
+
+  // Keyboard shortcut: Esc to close toolbar
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
 
   return (
     <div

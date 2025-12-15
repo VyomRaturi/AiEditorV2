@@ -1,8 +1,9 @@
 import { useRef, useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import FloatingToolbar from "./FloatingToolbar";
 import PreviewModal from "./PreviewModal";
 import useSelection from "../hooks/useSelection";
-import { generateActionSuggestion } from "../lib/gemini";
+import { streamActionSuggestion } from "../lib/gemini";
 
 export default function Editor({ content, onChange }) {
   const editorRef = useRef(null);
@@ -15,6 +16,7 @@ export default function Editor({ content, onChange }) {
     originalText: "",
     suggestion: "",
     range: null,
+    isStreaming: false,
   });
 
   // Keep editor content in sync with prop
@@ -53,25 +55,47 @@ export default function Editor({ content, onChange }) {
     const t = text || selectedText || "";
     if (!t || isActionLoading) return;
     if (!selectionRange) {
-      alert("No selection found. Please select text again.");
+      toast.error("No selection found. Please select text again.");
       return;
     }
 
     setIsActionLoading(true);
+    hideToolbar();
+
+    // Open modal immediately with loading state
+    setPreview({
+      open: true,
+      actionId,
+      originalText: t,
+      suggestion: "",
+      range: selectionRange.cloneRange(),
+      isStreaming: true,
+    });
+
     try {
-      const suggestion = await generateActionSuggestion(actionId, t);
-      setPreview({
-        open: true,
-        actionId,
-        originalText: t,
-        suggestion,
-        range: selectionRange.cloneRange(),
+      // Stream suggestion into modal
+      await streamActionSuggestion(actionId, t, (streamedText) => {
+        setPreview((prev) => ({
+          ...prev,
+          suggestion: streamedText,
+        }));
       });
+
+      // Mark streaming complete
+      setPreview((prev) => ({ ...prev, isStreaming: false }));
     } catch (error) {
-      alert(`Error: ${error.message}`);
+      console.error("Action error:", error);
+      toast.error(`Failed to generate suggestion: ${error.message}`);
+      setPreview({
+        open: false,
+        actionId: null,
+        originalText: "",
+        suggestion: "",
+        range: null,
+        isStreaming: false,
+      });
     } finally {
       setIsActionLoading(false);
-      hideToolbar();
     }
   };
 
@@ -98,12 +122,15 @@ export default function Editor({ content, onChange }) {
     // Sync editor content up to parent
     onChange(editorRef.current.innerText);
 
+    toast.success("Text replaced successfully!");
+
     setPreview({
       open: false,
       actionId: null,
       originalText: "",
       suggestion: "",
       range: null,
+      isStreaming: false,
     });
   };
 
@@ -114,6 +141,7 @@ export default function Editor({ content, onChange }) {
       originalText: "",
       suggestion: "",
       range: null,
+      isStreaming: false,
     });
   };
 
@@ -143,6 +171,7 @@ export default function Editor({ content, onChange }) {
           actionId={preview.actionId}
           originalText={preview.originalText}
           suggestion={preview.suggestion}
+          isStreaming={preview.isStreaming}
           onConfirm={handleConfirmReplace}
           onCancel={handleCancelPreview}
         />

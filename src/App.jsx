@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Toaster } from "react-hot-toast";
 import Editor from "./components/Editor";
 import ChatSidebar from "./components/ChatSidebar";
 import Header from "./components/Header";
@@ -42,7 +43,7 @@ function App() {
       const errorMessage = {
         id: Date.now() + 1,
         role: "assistant",
-        content: `Error: ${error.message}. Make sure you've added VITE_GEMINI_API_KEY to .env.local`,
+        content: `Sorry, I encountered an error. Please try again.`,
       };
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
@@ -50,8 +51,24 @@ function App() {
     }
   };
 
+  // Check if dark mode is active
+  const isDarkMode = document.documentElement.classList.contains("dark");
+
   return (
     <div className="flex flex-col h-screen bg-gray-50 dark:bg-gray-900">
+      <Toaster
+        position="bottom-left"
+        toastOptions={{
+          duration: 4000,
+          style: {
+            background: isDarkMode ? "#1f2937" : "#ffffff",
+            color: isDarkMode ? "#f9fafb" : "#1f2937",
+            border: isDarkMode ? "1px solid #374151" : "1px solid #e5e7eb",
+          },
+          success: { duration: 3000 },
+          error: { duration: 5000 },
+        }}
+      />
       <Header />
       <div className="flex-1 flex overflow-hidden">
         {/* Editor Section - 70% */}
